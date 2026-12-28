@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Подбор идеальных туфель</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f2f4;
+  color: #302832;
+}
+.container {
+  max-width: 760px;
+  margin: 35px auto;
+  padding: 28px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 8px 35px #49334412;
+}
+h1 { text-align:center; font-size:27px; }
+.subtitle {
+  text-align:center;
+  color:#817782;
+  line-height:1.5;
+}
+.progress {
+  height:8px;
+  background:#eee8ed;
+  border-radius:10px;
+  margin:25px 0;
+  overflow:hidden;
+}
+.bar {
+  height:100%;
+  width:0;
+  background:#a66b91;
+  transition:.3s;
+}
+.counter { color:#9b8292; font-size:13px; }
+.question {
+  font-size:22px;
+  font-weight:bold;
+  margin:18px 0 8px;
+}
+.hint { color:#887f88; font-size:14px; }
+.options {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+  margin:22px 0;
+}
+.option {
+  border:2px solid #eee8ed;
+  border-radius:13px;
+  padding:17px 12px;
+  cursor:pointer;
+  background:white;
+  text-align:center;
+  font-size:15px;
+  transition:.2s;
+}
+.option:hover { border-color:#c49ab6; }
+.option.selected {
+  border-color:#a66b91;
+  background:#f8edf4;
+  color:#784263;
+  font-weight:bold;
+}
+.option span {
+  display:block;
+  font-size:25px;
+  margin-bottom:8px;
+}
+.buttons {
+  display:flex;
+  gap:12px;
+  justify-content:space-between;
+}
+button {
+  border:0;
+  border-radius:10px;
+  padding:14px 22px;
+  cursor:pointer;
+  font-size:15px;
+}
+.next {
+  background:#a66b91;
+  color:white;
+  flex:1;
+}
+.back { background:#eee9ed; color:#514751; }
+button:disabled { opacity:.4; cursor:not-allowed; }
+.result {
+  background:#f9f2f7;
+  border-radius:15px;
+  padding:22px;
+  margin-top:20px;
+  line-height:1.7;
+}
+.result h2 { color:#814e70; }
+.search {
+  display:block;
+  text-align:center;
+  padding:16px;
+  margin-top:20px;
+  border-radius:10px;
+  background:#e66a22;
+  color:white;
+  text-decoration:none;
+  font-weight:bold;
+}
+.copy {
+  width:100%;
+  margin-top:10px;
+  background:#e9dce6;
+  color:#68465d;
+}
+.note { font-size:13px; color:#827782; }
+@media(max-width:520px) {
+  .container { margin:10px; padding:18px; }
+  .options { grid-template-columns:1fr 1fr; }
+  .question { font-size:19px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>👠 Подбор идеальных туфель</h1>
+<p class="subtitle">
+Ответь на вопросы, чтобы определить фасон,
+цвет, каблук и остальные характеристики.
+В конце получишь готовый запрос для Ozon.
+</p>
+
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div id="quiz">
+  <div class="counter" id="counter"></div>
+  <div class="question" id="question"></div>
+  <div class="hint" id="hint"></div>
+  <div class="options" id="options"></div>
+  <div class="buttons">
+    <button class="back" id="back" onclick="previous()">Назад</button>
+    <button class="next" id="next" onclick="next()">Далее →</button>
+  </div>
+</div>
+
+<div id="result" style="display:none"></div>
+</div>
+
+<script>
+const questions = [
+{
+ q:"Для каких случаев тебе нужны туфли?",
+ h:"Выбери основной сценарий использования.",
+ a:[
+ ["🏢","На каждый день","everyday"],
+ ["💼","На работу / в офис","office"],
+ ["💃","На вечеринки и мероприятия","evening"],
+ ["💍","На торжественные события","formal"],
+ ["✨","Универсальные — на разные случаи","universal"]
+ ]
+},
+{
+ q:"Какой стиль тебе ближе?",
+ h:"Выбирай то, что хочется видеть на своих ногах.",
+ a:[
+ ["👠","Классические элегантные","classic"],
+ ["🎀","Женственные и изящные","feminine"],
+ ["🖤","Строгие и минималистичные","minimal"],
+ ["💎","Роскошные и эффектные","glamour"],
+ ["🌷","Нежные и романтичные","romantic"],
+ ["🔥","Современные и модные","trendy"]
+ ]
+},
+{
+ q:"Какой каблук предпочитаешь?",
+ h:"Учитывай, насколько комфортно тебе ходить.",
+ a:[
+ ["🥿","Без каблука","flat"],
+ ["📏","Низкий — до 3 см","low"],
+ ["👠","Средний — 4–6 см","medium"],
+ ["💃","Высокий — 7–9 см","high"],
+ ["🔥","Очень высокий — 10 см и выше","veryhigh"],
+ ["⚖️","Платформа / устойчивый каблук","platform"]
+ ]
+},
+{
+ q:"Какой формы должен быть носок?",
+ h:"Форма носка сильно влияет на общий образ.",
+ a:[
+ ["尖","Острый, вытянутый","pointed"],
+ ["◀","Заострённый, но не слишком длинный","softpoint"],
+ ["⬛","Квадратный","square"],
+ ["⭕","Закруглённый","round"],
+ ["👠","Миндалевидный","almond"],
+ ["🤷","Пока не определилась","any"]
+ ]
+},
+{
+ q:"Какой вариант верха туфель нравится?",
+ h:"Можно выбрать наиболее привлекательную конструкцию.",
+ a:[
+ ["👠","Закрытые классические лодочки","pumps"],
+ ["🎀","С ремешком через подъём (Mary Jane)","maryjane"],
+ ["🔗","С ремешком вокруг щиколотки","ankle"],
+ ["✨","С открытой пяткой (слингбэки)","slingback"],
+ ["🌸","С открытым носком","open"],
+ ["🥿","Балетки / туфли на низком ходу","ballet"]
+ ]
+},
+{
+ q:"Какой цвет тебе нужен?",
+ h:"Выбери основной цвет будущей пары.",
+ a:[
+ ["🖤","Чёрный","black"],
+ ["🤎","Коричневый / шоколадный","brown"],
+ ["🤍","Бежевый / нюдовый","beige"],
+ ["❤️","Красный / бордовый","red"],
+ ["🌸","Розовый / пудровый","pink"],
+ ["🥂","Молочный / белый","white"],
+ ["✨","Металлик / серебро / золото","metallic"],
+ ["🎨","Другой цвет","other"]
+ ]
+},
+{
+ q:"Какой материал предпочитаешь?",
+ h:"Учитывай внешний вид и уход.",
+ a:[
+ ["✨","Гладкая натуральная кожа","leather"],
+ ["👜","Экокожа","eco"],
+ ["🌷","Замша / искусственная замша","suede"],
+ ["💎","Лакированная поверхность","patent"],
+ ["🧵","Текстиль / атлас","fabric"],
+ ["🤷","Не принципиально","any"]
+ ]
+},
+{
+ q:"Насколько важен комфорт?",
+ h:"Выбери приоритет при покупке.",
+ a:[
+ ["☁️","Максимальный комфорт, долго ходить","comfort"],
+ ["⚖️","Баланс красоты и удобства","balance"],
+ ["💃","В первую очередь красота","beauty"]
+ ]
+},
+{
+ q:"Какая у тебя стопа по ширине?",
+ h:"Это важно, чтобы туфли не сдавливали ноги.",
+ a:[
+ ["👣","Узкая","narrow"],
+ ["👣","Средняя / стандартная","normal"],
+ ["👣","Широкая","wide"],
+ ["❓","Не знаю","unknown"]
+ ]
+},
+{
+ q:"Какую посадку предпочитаешь?",
+ h:"Подумай, как туфли должны ощущаться на ноге.",
+ a:[
+ ["🧸","Плотно фиксируют стопу","secure"],
+ ["☁️","Свободная, без давления","relaxed"],
+ ["⚖️","Обычная, комфортная","standard"]
+ ]
+},
+{
+ q:"На какое время года выбираешь?",
+ h:"Это поможет исключить неподходящие модели.",
+ a:[
+ ["🌸","Весна / осень","demi"],
+ ["☀️","Лето","summer"],
+ ["❄️","Зима / помещение","winter"],
+ ["🌍","На весь год","all"]
+ ]
+},
+{
+ q:"Есть ли декоративные элементы, которые нравятся?",
+ h:"Выбери желаемый внешний вид.",
+ a:[
+ ["✨","Без декора, минимализм","plain"],
+ ["🎀","Бантики / украшения","bow"],
+ ["💎","Стразы / блеск","shine"],
+ ["🔗","Металлические элементы / пряжки","metal"],
+ ["🌷","Нежные детали","delicate"],
+ ["🤍","Не принципиально","any"]
+ ]
+}
+];
+
+let answers = {};
+let current = 0;
+
+function render() {
+ const q = questions[current];
+ document.getElementById("counter").textContent =
+   `Вопрос ${current+1} из ${questions.length}`;
+ document.getElementById("question").textContent = q.q;
+ document.getElementById("hint").textContent = q.h;
+ document.getElementById("bar").style.width =
+   (current/questions.length*100)+"%";
+ document.getElementById("back").disabled = current===0;
+ document.getElementById("next").textContent =
+   current===questions.length-1 ? "Получить результат →" : "Далее →";
+
+ document.getElementById("options").innerHTML = "";
+ q.a.forEach(item => {
+  const b = document.createElement("button");
+  b.className = "option" +
+    (answers[current]===item[2] ? " selected" : "");
+  const icon = document.createElement("span");
+  icon.textContent = item[0];
+  b.appendChild(icon);
+  b.appendChild(document.createTextNode(item[1]));
+  b.onclick = () => {
+    answers[current] = item[2];
+    render();
+  };
+  document.getElementById("options").appendChild(b);
+ });
+}
+function next() {
+ if (!answers[current]) {
+   alert("Пожалуйста, выбери один из вариантов.");
+   return;
+ }
+ if (current < questions.length-1) {
+   current++;
+   render();
+ } else showResult();
+}
+function previous() {
+ if(current>0) {current--;render();}
+}
+
+const labels = {
+ everyday:"на каждый день",
+ office:"для офиса",
+ evening:"для вечера и вечеринок",
+ formal:"для торжественных мероприятий",
+ universal:"универсальные",
+ classic:"классические элегантные",
+ feminine:"женственные и изящные",
+ minimal:"минималистичные",
+ glamour:"эффектные и роскошные",
+ romantic:"романтичные",
+ trendy:"современные и модные",
+ flat:"без каблука",
+ low:"с каблуком до 3 см",
+ medium:"с каблуком 4–6 см",
+ high:"с каблуком 7–9 см",
+ veryhigh:"с каблуком от 10 см",
+ platform:"на платформе или устойчивом каблуке",
+ pointed:"с острым носком",
+ softpoint:"с умеренно заострённым носком",
+ square:"с квадратным носком",
+ round:"с круглым носком",
+ almond:"с миндалевидным носком",
+ pumps:"лодочки",
+ maryjane:"Mary Jane с ремешком через подъём",
+ ankle:"с ремешком вокруг щиколотки",
+ slingback:"слингбэки",
+ open:"с открытым носком",
+ ballet:"балетки",
+ black:"чёрные",
+ brown:"коричневые / шоколадные",
+ beige:"бежевые / нюдовые",
+ red:"красные / бордовые",
+ pink:"розовые / пудровые",
+ white:"молочные / белые",
+ metallic:"золотистые или серебристые",
+ other:"другого цвета",
+ leather:"из натуральной кожи",
+ eco:"из экокожи",
+ suede:"из замши",
+ patent:"лакированные",
+ fabric:"из текстиля или атласа",
+ comfort:"максимально удобные",
+ balance:"сочетание красоты и комфорта",
+ beauty:"с акцентом на внешний вид",
+ narrow:"для узкой стопы",
+ normal:"для стандартной стопы",
+ wide:"для широкой стопы",
+ unknown:"с уточнением полноты по отзывам",
+ secure:"с хорошей фиксацией стопы",
+ relaxed:"без давления на стопу",
+ standard:"со стандартной посадкой",
+ demi:"демисезонные",
+ summer:"летние",
+ winter:"для зимы и помещения",
+ all:"всесезонные",
+ plain:"без декора",
+ bow:"с бантиками",
+ shine:"со стразами и блеском",
+ metal:"с металлическими деталями",
+ delicate:"с нежным декором"
+};
+
+function showResult() {
+ document.getElementById("quiz").style.display="none";
+ document.getElementById("bar").style.width="100%";
+ const keys = Object.keys(answers);
+ const details = keys.map(k => labels[answers[k]] || answers[k]);
+ const style = answers[1];
+ const shape = answers[4];
+ const heel = answers[2];
+ const color = answers[5];
+ const material = answers[6];
+
+ let query = [
+  "женские туфли",
+  labels[style],
+  labels[shape],
+  labels[heel],
+  labels[color],
+  labels[material]
+ ].filter(Boolean).join(" ");
+
+ const searchUrl =
+  "https://www.ozon.ru/search/?text="+encodeURIComponent(query);
+
+ const result = document.getElementById("result");
+ result.style.display="block";
+ result.innerHTML=`
+ <h2>✨ Твой результат готов!</h2>
+ <p>По твоим ответам сформирован портрет идеальной пары.</p>
+ <div class="result">
+ <h3>Техническое задание для поиска туфель</h3>
+ <ul>${details.map(d=>`<li>${d}</li>`).join("")}</ul>
+ </div>
+ <h3>🔎 Твой поисковый запрос</h3>
+ <div class="result" id="query">${query}</div>
+ <button class="copy" onclick="copyQuery()">📋 Скопировать запрос</button>
+ <a class="search" href="${searchUrl}" target="_blank">
+ Найти подходящие туфли на Ozon →
+ </a>
+ <p class="note">
+ Важно: поисковый запрос — отправная точка.
+ При выборе конкретной пары обязательно проверяй размер,
+ длину стельки, полноту, отзывы и фотографии покупателей.
+ </p>
+ <button class="copy" onclick="restart()">Пройти опрос заново</button>
+ `;
+}
+function copyQuery() {
+ const q=document.getElementById("query").textContent;
+ navigator.clipboard.writeText(q).then(()=>alert("Запрос скопирован!"));
+}
+function restart() {
+ answers={};current=0;
+ document.getElementById("result").style.display="none";
+ document.getElementById("quiz").style.display="block";
+ render();
+}
+render();
+</script>
+</body>
+</html>
